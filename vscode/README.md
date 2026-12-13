@@ -26,7 +26,7 @@ Everything is saved automatically to one JSON file in VS Code's storage for this
 
 ## Desktop app
 
-ArRaiWa is also a standalone Windows app (installer and portable `.exe`): see the [GitHub releases](https://github.com/jonas4236/arraiwa-api-testing/releases).
+ArRaiWa is also a standalone Windows app (installer and portable `.exe`): see the [GitHub releases](https://github.com/jonas4236/arraiwa/releases).
 
 ## License
 

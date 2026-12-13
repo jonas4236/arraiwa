@@ -7,14 +7,14 @@
   "author": "Jonas4236",
   "license": "SEE LICENSE IN README.md",
   "icon": "media/icon.png",
-  "homepage": "https://github.com/jonas4236/arraiwa-api-testing",
+  "homepage": "https://github.com/jonas4236/arraiwa",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jonas4236/arraiwa-api-testing.git",
+    "url": "https://github.com/jonas4236/arraiwa.git",
     "directory": "vscode"
   },
   "bugs": {
-    "url": "https://github.com/jonas4236/arraiwa-api-testing/issues"
+    "url": "https://github.com/jonas4236/arraiwa/issues"
   },
   "engines": {
     "vscode": "^1.90.0"

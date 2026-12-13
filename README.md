@@ -10,7 +10,7 @@ Requests are sent **directly from your machine** by Electron's main process (Nod
 
 ## Download
 
-Get the latest Windows version from the [Releases page](https://github.com/jonas4236/arraiwa-api-testing/releases/latest):
+Get the latest Windows version from the [Releases page](https://github.com/jonas4236/arraiwa/releases/latest):
 
 - **`ArRaiWa-Setup-x.y.z.exe`**: installer with Start menu and desktop shortcuts (recommended)
 - **`ArRaiWa-Portable-x.y.z.exe`**: a single exe you can run without installing
@@ -62,8 +62,8 @@ Use **Export** / **Import** in the sidebar to back up your data or move it to an
 Requirements: [Node.js](https://nodejs.org/) 20 or newer.
 
 ```bash
-git clone https://github.com/jonas4236/arraiwa-api-testing.git
-cd arraiwa-api-testing
+git clone https://github.com/jonas4236/arraiwa.git
+cd arraiwa
 npm install
 npm start
 ```

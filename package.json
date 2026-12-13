@@ -22,10 +22,10 @@
   },
   "productName": "ArRaiWa",
   "author": "jonas4236",
-  "homepage": "https://github.com/jonas4236/arraiwa-api-testing",
+  "homepage": "https://github.com/jonas4236/arraiwa",
   "repository": {
     "type": "git",
-    "url": "https://github.com/jonas4236/arraiwa-api-testing.git"
+    "url": "https://github.com/jonas4236/arraiwa.git"
   },
   "build": {
     "appId": "com.jonas4236.arraiwa",
