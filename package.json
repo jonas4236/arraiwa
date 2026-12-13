@@ -8,7 +8,8 @@
     "build:css": "tailwindcss -i ./src/input.css -o ./src/output.css --minify",
     "watch:css": "tailwindcss -i ./src/input.css -o ./src/output.css --watch",
     "logo": "python scripts/make-logo.py ArRaiWa.png assets",
-    "start": "npm run build:css && electron ."
+    "start": "npm run build:css && electron .",
+    "dist": "npm run build:css && electron-builder --win --publish never"
   },
   "dependencies": {
     "undici": "^7.0.0"
@@ -16,6 +17,59 @@
   "devDependencies": {
     "@tailwindcss/cli": "^4.0.0",
     "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "^4.0.0"
+  },
+  "productName": "ArRaiWa",
+  "author": "jonas4236",
+  "homepage": "https://github.com/jonas4236/arraiwa-api-testing",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jonas4236/arraiwa-api-testing.git"
+  },
+  "build": {
+    "appId": "com.jonas4236.arraiwa",
+    "productName": "ArRaiWa",
+    "copyright": "Copyright © 2026 jonas4236",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "!src/input.css",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ArRaiWa",
+      "artifactName": "ArRaiWa-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "ArRaiWa-Portable-${version}.${ext}"
+    }
   }
 }
