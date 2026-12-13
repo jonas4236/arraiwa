@@ -90,7 +90,7 @@
   /* multi-line version (body editor): both layers always reserve the scrollbar
      so text wraps at exactly the same width */
   .code-backdrop {
-    @apply overflow-y-scroll whitespace-pre-wrap break-words text-zinc-300;
+    @apply overflow-y-scroll whitespace-pre-wrap wrap-break-word text-zinc-300;
   }
   .code-backdrop::-webkit-scrollbar-thumb {
     background: transparent;
