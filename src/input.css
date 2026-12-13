@@ -87,6 +87,33 @@
   .var-input::selection {
     @apply bg-blue-500/35 text-transparent;
   }
+  /* multi-line version (body editor): both layers always reserve the scrollbar
+     so text wraps at exactly the same width */
+  .code-backdrop {
+    @apply overflow-y-scroll whitespace-pre-wrap break-words text-zinc-300;
+  }
+  .code-backdrop::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-color: transparent;
+  }
+  .code-input {
+    @apply flex-1 overflow-y-scroll;
+  }
+
+  /* JSON colours: same in the response viewer and the body editor */
+  .json-key {
+    @apply text-sky-300;
+  }
+  .json-string {
+    @apply text-emerald-300;
+  }
+  .json-number {
+    @apply text-amber-300;
+  }
+  .json-literal {
+    @apply text-violet-300;
+  }
+
   .var-known {
     @apply rounded-sm bg-blue-500/20 text-sky-300;
   }

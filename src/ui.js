@@ -213,21 +213,46 @@
     });
   }
 
-  function attachVarHighlight(input, { getVars, wrapperClass = '' }) {
-    attachAutoBrackets(input);
+  // JSON colouring shared by the response viewer and the body editor.
+  // With `vars`, {{variables}} inside the JSON are coloured too (see highlightVars).
+  const JSON_RE = /("(?:\\.|[^"\\\n])*")(\s*:)?|\b(true|false|null)\b|((?<![\w.{])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+  function highlightJson(text, vars) {
+    const plain = (t) => (vars ? highlightVars(t, vars) : esc(t));
+    let out = '';
+    let last = 0;
+    for (const m of text.matchAll(JSON_RE)) {
+      out += plain(text.slice(last, m.index));
+      if (m[1]) out += `<span class="${m[2] ? 'json-key' : 'json-string'}">${plain(m[1])}</span>${m[2] || ''}`;
+      else if (m[3]) out += `<span class="json-literal">${m[3]}</span>`;
+      else out += `<span class="json-number">${m[4]}</span>`;
+      last = m.index + m[0].length;
+    }
+    return out + plain(text.slice(last));
+  }
+
+  // Draws `render(text)` behind a transparent input/textarea so the text appears coloured
+  // while the real element keeps the caret, selection, undo and IME.
+  function attachHighlight(el, { render: toHtml, wrapperClass = '' }) {
+    const multiline = el.tagName === 'TEXTAREA';
     const wrap = document.createElement('div');
     wrap.className = `relative ${wrapperClass}`;
     const back = document.createElement('div');
-    back.className = `${input.className} var-backdrop`;
+    back.className = `${el.className} var-backdrop${multiline ? ' code-backdrop' : ''}`;
     back.setAttribute('aria-hidden', 'true');
-    input.replaceWith(wrap);
-    wrap.append(back, input);
-    input.classList.add('var-input');
+    el.replaceWith(wrap);
+    wrap.append(back, el);
+    el.classList.add('var-input');
+    if (multiline) el.classList.add('code-input');
+    const input = el;
 
-    const sync = () => { back.scrollLeft = input.scrollLeft; };
+    const sync = () => {
+      back.scrollLeft = input.scrollLeft;
+      back.scrollTop = input.scrollTop;
+    };
     const render = () => {
       // trailing space lets the backdrop scroll as far as the caret at the end
-      back.innerHTML = `${highlightVars(input.value, getVars())} `;
+      // (and gives a final empty line its height)
+      back.innerHTML = `${toHtml(input.value)} `;
       sync();
       requestAnimationFrame(sync);
     };
@@ -243,6 +268,19 @@
     return render;
   }
 
+  function attachVarHighlight(input, { getVars, wrapperClass = '' }) {
+    attachAutoBrackets(input);
+    return attachHighlight(input, { wrapperClass, render: (text) => highlightVars(text, getVars()) });
+  }
+
+  // Body editor: JSON colours when isJson(), otherwise just {{variables}}.
+  function attachCodeHighlight(textarea, { getVars, isJson, wrapperClass = '' }) {
+    return attachHighlight(textarea, {
+      wrapperClass,
+      render: (text) => (isJson() ? highlightJson(text, getVars()) : highlightVars(text, getVars())),
+    });
+  }
+
   // Re-colour every highlighted input (e.g. after variables change or values are set from code).
   function refreshVarHighlights() {
     for (const e of registry) {
@@ -253,6 +291,8 @@
 
   window.enhanceSelect = enhanceSelect;
   window.attachVarHighlight = attachVarHighlight;
+  window.attachCodeHighlight = attachCodeHighlight;
+  window.highlightJson = highlightJson;
   window.attachAutoBrackets = attachAutoBrackets;
   window.refreshVarHighlights = refreshVarHighlights;
 })();

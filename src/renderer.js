@@ -337,19 +337,6 @@ function statusClass(s) {
   if (s >= 300) return 'bg-sky-500/15 text-sky-400';
   return 'bg-emerald-500/15 text-emerald-400';
 }
-function highlightJson(json) {
-  const re = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
-  let out = '';
-  let last = 0;
-  for (const m of json.matchAll(re)) {
-    out += esc(json.slice(last, m.index));
-    if (m[1]) out += m[2] ? `<span class="text-sky-300">${esc(m[1])}</span>${m[2]}` : `<span class="text-emerald-300">${esc(m[1])}</span>`;
-    else if (m[3]) out += `<span class="text-violet-300">${m[3]}</span>`;
-    else out += `<span class="text-amber-300">${m[4]}</span>`;
-    last = m.index + m[0].length;
-  }
-  return out + esc(json.slice(last));
-}
 function tryParseJson(text) {
   try {
     return { ok: true, value: JSON.parse(text) };
@@ -619,6 +606,11 @@ $('#req-name').addEventListener('input', (e) => { state.req.name = e.target.valu
 $('#body-raw').addEventListener('input', (e) => { state.req.bodyRaw = e.target.value; persist(); });
 // VS Code–style bracket/quote closing + auto-indent (JSON mode only; Text mode just gets Tab).
 attachCodeEditor($('#body-raw'), () => state.req.bodyType === 'json');
+attachCodeHighlight($('#body-raw'), {
+  getVars: envMap,
+  isJson: () => state.req.bodyType === 'json',
+  wrapperClass: 'flex min-h-[120px] flex-1 flex-col',
+});
 $('#body-raw').addEventListener('keydown', (e) => {
   if (e.key === 'Tab' && state.req.bodyType !== 'json') {
     e.preventDefault();
@@ -637,6 +629,7 @@ $('#btn-beautify').addEventListener('click', () => {
   if (!parsed.ok) return toast('Body is not valid JSON');
   state.req.bodyRaw = JSON.stringify(parsed.value, null, 2);
   $('#body-raw').value = state.req.bodyRaw;
+  refreshVarHighlights();
   persist();
 });
 
