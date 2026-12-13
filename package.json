@@ -1,7 +1,7 @@
 {
   "name": "arraiwa",
-  "version": "0.1.1",
-  "description": "Local API testing tool (Postman-like) built with Electron + Tailwind CSS",
+  "version": "0.1.2",
+  "description": "Local API testing tool built with Electron + Tailwind CSS",
   "main": "main.js",
   "private": true,
   "scripts": {

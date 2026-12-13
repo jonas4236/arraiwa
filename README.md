@@ -1,6 +1,6 @@
 # ArRaiWa – Local API Tester
 
-A lightweight, Postman-like desktop app for testing HTTP APIs, built with **Electron** and **Tailwind CSS**.
+A lightweight, desktop app for testing HTTP APIs, built with **Electron** and **Tailwind CSS**.
 
 Requests are sent **directly from your machine** by Electron's main process (Node.js / [undici](https://github.com/nodejs/undici)), not through a browser or a third-party server. That means:
 
