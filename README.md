@@ -34,14 +34,19 @@ Get the latest Windows version from the [Releases page](https://github.com/jonas
 
 ### Your data
 
-History, saved requests, variables and settings are saved automatically to one JSON file:
+History, saved requests, variables and settings are saved automatically to `arraiwa-data.json`, in the first of these folders that can be written to:
 
-```
-%APPDATA%\ArRaiWa\arraiwa-data.json
-```
+| | Folder |
+|---|---|
+| **Portable exe** | `ArRaiWa-data\` next to the exe, so your data travels with it (e.g. on a USB stick) |
+| **Installed app** | `%APPDATA%\ArRaiWa\` |
+| **Fallback** (AppData locked) | `Documents\ArRaiWa\` |
+
+If no folder can be written to, the sidebar shows a red **Not saved**: use **Export** to keep a copy.
+Hover **Folder** in the sidebar to see the exact path, or click it to open the folder.
 
 Writes are crash-safe (temp file + rename), and the previous session is kept as `arraiwa-data.json.bak`.
-Use **Export** / **Import** in the sidebar to back up your data or move it to another PC, and **Folder** to open the data folder.
+Use **Export** / **Import** in the sidebar to back up your data or move it to another PC.
 
 ## Getting started
 

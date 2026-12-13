@@ -10,4 +10,5 @@ contextBridge.exposeInMainWorld('api', {
   exportData: (data) => ipcRenderer.invoke('store:export', data),
   importData: () => ipcRenderer.invoke('store:import'),
   revealData: () => ipcRenderer.invoke('store:reveal'),
+  storageInfo: () => ipcRenderer.sendSync('store:info'),
 });

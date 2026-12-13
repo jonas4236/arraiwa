@@ -140,9 +140,56 @@ ipcMain.handle('http:cancel', (_event, id) => {
   }
 });
 
+/* ---------------- where data is stored ----------------
+   The first folder we can actually write to wins:
+     1. portable exe only: "ArRaiWa-data" next to the exe, so data travels with it (e.g. on a USB stick)
+     2. the normal user-data folder: %APPDATA%\ArRaiWa
+     3. Documents\ArRaiWa, for PCs where AppData is locked
+   The chosen folder becomes Electron's userData, so Chromium's own files go there too.
+   This must run before the app is ready and before the single-instance lock (which is per folder). */
+const DEFAULT_USER_DATA = app.getPath('userData');
+const PORTABLE_DIR = process.env.PORTABLE_EXECUTABLE_DIR; // set by electron-builder's portable exe
+
+function isWritableDir(dir) {
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    const probe = path.join(dir, `.write-test-${process.pid}`);
+    fs.writeFileSync(probe, 'ok');
+    fs.unlinkSync(probe);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function chooseStorage() {
+  const candidates = [];
+  if (PORTABLE_DIR) candidates.push({ kind: 'portable', dir: path.join(PORTABLE_DIR, 'ArRaiWa-data') });
+  candidates.push({ kind: 'appdata', dir: DEFAULT_USER_DATA });
+  try {
+    candidates.push({ kind: 'documents', dir: path.join(app.getPath('documents'), 'ArRaiWa') });
+  } catch { /* no Documents folder */ }
+
+  const pick = candidates.find((c) => isWritableDir(c.dir));
+  if (!pick) return { kind: 'none', dir: DEFAULT_USER_DATA, writable: false };
+  if (pick.dir !== DEFAULT_USER_DATA) app.setPath('userData', pick.dir);
+
+  // First run in a new folder: bring along data that older versions saved in %APPDATA%.
+  const file = path.join(pick.dir, 'arraiwa-data.json');
+  const oldFile = path.join(DEFAULT_USER_DATA, 'arraiwa-data.json');
+  if (pick.dir !== DEFAULT_USER_DATA && !fs.existsSync(file)) {
+    try {
+      if (fs.existsSync(oldFile)) fs.copyFileSync(oldFile, file);
+    } catch { /* AppData unreadable: start fresh */ }
+  }
+  return { ...pick, writable: true };
+}
+
+const storage = chooseStorage();
+
 /* ---------------- persistent storage ----------------
    Everything the UI keeps (draft, saved requests, history, variables, settings) lives in
-   one JSON file in the user-data folder, e.g. %APPDATA%\arraiwa\arraiwa-data.json.
+   one JSON file in the folder chosen above, e.g. %APPDATA%\ArRaiWa\arraiwa-data.json.
    Writes are atomic (temp file + rename) so a crash never leaves a half-written file, and
    the previous session's file is kept as .bak. */
 const FILE_FORMAT = 'arraiwa-data';
@@ -241,6 +288,11 @@ ipcMain.handle('store:import', async (event) => {
   } catch (err) {
     return { ok: false, error: err.message };
   }
+});
+
+// Where data lives, so the UI can show it (and warn when nothing is writable).
+ipcMain.on('store:info', (event) => {
+  event.returnValue = { kind: storage.kind, writable: storage.writable, file: dataFile() };
 });
 
 ipcMain.handle('store:reveal', () => {

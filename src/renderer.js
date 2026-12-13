@@ -33,6 +33,8 @@ const BODY_TYPES = [
 // Older versions kept data in localStorage: until that has been moved into the file once
 // (marked by MIGRATED_FLAG), the localStorage copy wins over whatever the file holds.
 const STORE_KEYS = ['draft', 'history', 'saved', 'env', 'settings'];
+// { kind: 'portable' | 'appdata' | 'documents' | 'none', writable, file } (see main.js "where data is stored")
+const STORAGE = window.api.storageInfo();
 const MIGRATED_FLAG = 'arraiwa.migratedToFile';
 const store = (() => {
   const data = window.api.loadData() || {};
@@ -88,7 +90,7 @@ function setSaveStatus(text, cls = 'text-zinc-500', dot = 'bg-emerald-500') {
   if (!el) return;
   el.className = `ml-auto flex items-center gap-1.5 whitespace-nowrap pr-1 ${cls}`;
   el.innerHTML = `<span class="h-1.5 w-1.5 rounded-full ${dot}"></span>${text}`;
-  el.title = text === 'Saved' ? 'Everything is saved to the data file' : '';
+  el.title = text === 'Saved' ? `Everything is saved to\n${STORAGE.file}` : '';
 }
 function saveNow() {
   clearTimeout(persistTimer);
@@ -123,12 +125,12 @@ async function importData() {
   else if (!r.canceled) toast(r.error);
 }
 
-function toast(msg) {
+function toast(msg, ms = 1600) {
   const t = $('#toast');
   t.textContent = msg;
   t.classList.remove('opacity-0', 'translate-y-2');
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => t.classList.add('opacity-0', 'translate-y-2'), 1600);
+  toast.timer = setTimeout(() => t.classList.add('opacity-0', 'translate-y-2'), ms);
 }
 
 /* ---------------- tabs ---------------- */
@@ -677,4 +679,11 @@ if (store.migrated) {
   if (saveNow()) localStorage.setItem(MIGRATED_FLAG, '1');
 } else {
   setSaveStatus('Saved');
+}
+$('#btn-reveal').title = `Show the data file in Explorer\n${STORAGE.file}`;
+if (!STORAGE.writable) {
+  setSaveStatus('Not saved', 'text-rose-400', 'bg-rose-500');
+  toast('No folder can be written here, so changes will NOT be kept. Use Export to save a copy.', 8000);
+} else if (STORAGE.kind === 'documents') {
+  toast('AppData is not writable, so your data is saved in Documents\\ArRaiWa instead.', 6000);
 }
