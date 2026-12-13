@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@source "./";
+
+@layer components {
+  .field {
+    @apply w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-orange-500/70 focus:ring-1 focus:ring-orange-500/40;
+  }
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-orange-600 text-white hover:bg-orange-500;
+  }
+  .btn-secondary {
+    @apply border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100;
+  }
+  .tab {
+    @apply cursor-pointer border-b-2 px-3 py-2 text-[13px] font-medium transition-colors;
+  }
+  .label {
+    @apply mb-1 block text-xs font-medium text-zinc-400;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 6px;
+  border: 2px solid #09090b;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
