@@ -18,6 +18,15 @@ Get the latest Windows version from the [Releases page](https://github.com/jonas
 > **"Windows protected your PC"?** The app isn't code-signed yet, so Windows SmartScreen warns about it.
 > Click **More info → Run anyway**.
 
+### VS Code extension
+
+ArRaiWa also runs inside VS Code. Install it from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=Jonas4236.arraiwa), or open the Extensions view (`Ctrl+Shift+X`) and search for **ArRaiWa**.
+
+- Click the **ArRaiWa icon** in the Activity Bar to see your saved requests and history, and click one to open it.
+- Or click **ArRaiWa** in the status bar, or run **ArRaiWa: Open API Tester** from the Command Palette.
+
+The extension has the same features as the desktop app. On first run it copies in your requests and variables from the desktop app, if that's installed.
+
 ## Features
 
 - **Methods:** GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
@@ -114,9 +123,40 @@ src/
   input.css      Tailwind source (compiled to src/output.css)
 assets/          Logo and app icons (generated from ArRaiWa.png)
 scripts/         make-logo.py
+vscode/          The VS Code extension (see below)
 ```
 
 The UI runs with `contextIsolation` and `sandbox` enabled and has no direct Node.js access. It can only call the functions in `preload.js`.
+
+### VS Code extension
+
+`vscode/` contains the same app as a VS Code extension. It reuses the UI in `src/`: `vscode/scripts/build.js` copies it into `vscode/media/`, so a UI change shows up in both the desktop app and the extension.
+
+```
+vscode/
+  extension.js        Does what main.js does: HTTP requests, the data file, export/import, and opening the panel
+  webview/bridge.js   Gives the UI the same window.api that preload.js does, using VS Code messages
+  webview/vscode.css  Undoes VS Code's default webview styles
+  scripts/build.js    Builds the CSS and copies the shared UI into media/
+```
+
+```bash
+cd vscode
+npm install
+npm run package        # builds arraiwa-x.y.z.vsix
+code --install-extension arraiwa-x.y.z.vsix   # try it in your own VS Code
+```
+
+**Try changes:** press **F5** in VS Code with this folder open. It builds the extension and opens a test window with it loaded (see `.vscode/launch.json`).
+
+**Release an update** (the extension has its own version number, separate from the desktop app):
+
+1. `cd vscode`, then `npm version patch` (or `minor` / `major`)
+2. Add the changes to `vscode/CHANGELOG.md`
+3. `npm run package`
+4. On [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage/publishers/Jonas4236), open **⋯ → Update** on ArRaiWa and upload the new `.vsix`
+
+Instead of steps 3–4 you can run `npm run publish`, after `npx vsce login Jonas4236` with an Azure DevOps token (scope: Marketplace → Manage).
 
 ## Roadmap
 

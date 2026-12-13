@@ -121,7 +121,8 @@ async function exportData() {
 async function importData() {
   if (persistTimer) saveNow();
   const r = await window.api.importData();
-  if (r.ok) location.reload(); // the data file now holds the imported data
+  // the data file now holds the imported data (the VS Code extension rebuilds its page itself)
+  if (r.ok) (window.api.reload ? window.api.reload() : location.reload());
   else if (!r.canceled) toast(r.error);
 }
 

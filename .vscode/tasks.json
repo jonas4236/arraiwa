@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // copies the latest UI from src/ into vscode/media before each test run
+      "label": "Build ArRaiWa extension",
+      "type": "npm",
+      "script": "build",
+      "path": "vscode",
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent" }
+    }
+  ]
+}

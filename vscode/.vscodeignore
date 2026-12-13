@@ -1,0 +1,9 @@
+scripts/**
+**/*.vsix
+**/*.map
+.gitignore
+node_modules/.bin/**
+node_modules/undici/docs/**
+node_modules/undici/types/**
+node_modules/undici/README.md
+node_modules/undici/index.d.ts

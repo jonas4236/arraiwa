@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // F5: opens a second VS Code window with the ArRaiWa extension loaded from ./vscode
+      "name": "Run ArRaiWa extension",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}/vscode"],
+      "preLaunchTask": "Build ArRaiWa extension"
+    }
+  ]
+}

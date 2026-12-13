@@ -1,0 +1,131 @@
+{
+  "name": "arraiwa",
+  "displayName": "ArRaiWa – API Tester",
+  "description": "A simple local API tester right inside VS Code: requests, history, saved requests and {{variables}}.",
+  "version": "0.1.1",
+  "publisher": "Jonas4236",
+  "author": "Jonas4236",
+  "license": "SEE LICENSE IN README.md",
+  "icon": "media/icon.png",
+  "homepage": "https://github.com/jonas4236/arraiwa-api-testing",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jonas4236/arraiwa-api-testing.git",
+    "directory": "vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/jonas4236/arraiwa-api-testing/issues"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "api",
+    "rest",
+    "http",
+    "postman",
+    "client",
+    "request",
+    "tester"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onWebviewPanel:arraiwa"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "arraiwa.open",
+        "title": "Open API Tester",
+        "category": "ArRaiWa",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "arraiwa.newRequest",
+        "title": "New Request",
+        "category": "ArRaiWa",
+        "icon": "$(add)"
+      },
+      {
+        "command": "arraiwa.openRequest",
+        "title": "Open Request",
+        "category": "ArRaiWa"
+      },
+      {
+        "command": "arraiwa.revealData",
+        "title": "Show Data File",
+        "category": "ArRaiWa"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "arraiwa",
+          "title": "ArRaiWa",
+          "icon": "icons/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "arraiwa": [
+        {
+          "id": "arraiwa.requests",
+          "name": "Requests"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "arraiwa.requests",
+        "contents": "Your saved requests and history will show up here.\n[Open API Tester](command:arraiwa.open)\n[New Request](command:arraiwa.newRequest)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "arraiwa.newRequest",
+          "when": "view == arraiwa.requests",
+          "group": "navigation@1"
+        },
+        {
+          "command": "arraiwa.open",
+          "when": "view == arraiwa.requests",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "arraiwa.openRequest",
+          "when": "false"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "ArRaiWa",
+      "properties": {
+        "arraiwa.showStatusBarButton": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show an \"ArRaiWa\" button in the status bar that opens the API tester."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "vscode:prepublish": "node scripts/build.js",
+    "package": "vsce package --skip-license",
+    "publish": "vsce publish --skip-license"
+  },
+  "dependencies": {
+    "undici": "^7.0.0"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.0.0"
+  }
+}

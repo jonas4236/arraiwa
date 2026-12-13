@@ -1,0 +1,39 @@
+/* VS Code adds its own default styles to every webview (body padding, font, colours,
+   focus outlines...). Those are "unlayered", so they beat Tailwind's layered styles.
+   revert-layer hands each property back to Tailwind, so the UI looks like the desktop app. */
+html {
+  scrollbar-color: revert-layer;
+}
+body {
+  margin: revert-layer;
+  padding: revert-layer;
+  color: revert-layer;
+  background-color: revert-layer;
+  font-family: revert-layer;
+  font-size: revert-layer;
+  font-weight: revert-layer;
+}
+img,
+video {
+  max-width: revert-layer;
+  max-height: revert-layer;
+}
+a,
+a code {
+  color: revert-layer;
+}
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+  outline: revert-layer;
+  outline-offset: revert-layer;
+}
+code {
+  font-family: revert-layer;
+  font-size: revert-layer;
+  color: revert-layer;
+  background-color: revert-layer;
+  padding: revert-layer;
+  border-radius: revert-layer;
+}
