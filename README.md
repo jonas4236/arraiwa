@@ -149,15 +149,6 @@ code --install-extension arraiwa-x.y.z.vsix   # try it in your own VS Code
 
 **Try changes:** press **F5** in VS Code with this folder open. It builds the extension and opens a test window with it loaded (see `.vscode/launch.json`).
 
-**Release an update** (the extension has its own version number, separate from the desktop app):
-
-1. `cd vscode`, then `npm version patch` (or `minor` / `major`)
-2. Add the changes to `vscode/CHANGELOG.md`
-3. `npm run package`
-4. On [marketplace.visualstudio.com/manage](https://marketplace.visualstudio.com/manage/publishers/Jonas4236), open **⋯ → Update** on ArRaiWa and upload the new `.vsix`
-
-Instead of steps 3–4 you can run `npm run publish`, after `npx vsce login Jonas4236` with an Azure DevOps token (scope: Marketplace → Manage).
-
 ## Roadmap
 
 - File uploads in `form-data`
