@@ -3,13 +3,13 @@
 
 @layer components {
   .field {
-    @apply w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-orange-500/70 focus:ring-1 focus:ring-orange-500/40;
+    @apply w-full rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-zinc-100 outline-none placeholder:text-zinc-600 focus:border-blue-500/70 focus:ring-1 focus:ring-blue-500/40;
   }
   .btn {
     @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-orange-600 text-white hover:bg-orange-500;
+    @apply bg-blue-600 text-white hover:bg-blue-500;
   }
   .btn-secondary {
     @apply border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100;
@@ -17,9 +17,87 @@
   .tab {
     @apply cursor-pointer border-b-2 px-3 py-2 text-[13px] font-medium transition-colors;
   }
+  .side-btn {
+    @apply cursor-pointer whitespace-nowrap rounded px-2 py-1 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-100;
+  }
   .label {
     @apply mb-1 block text-xs font-medium text-zinc-400;
   }
+
+  /* ---------- dropdown (see ui.js) ---------- */
+  .dd-btn {
+    @apply flex cursor-pointer items-center justify-between gap-2 text-left hover:border-zinc-700;
+  }
+  .dd-btn.dd-open {
+    @apply border-blue-500/70 ring-1 ring-blue-500/40;
+  }
+  .dd-chevron {
+    @apply shrink-0 text-zinc-500 transition-transform;
+  }
+  .dd-open .dd-chevron {
+    @apply rotate-180 text-zinc-300;
+  }
+  .dd-menu {
+    @apply fixed z-50 max-h-72 overflow-y-auto rounded-lg border border-zinc-800 bg-zinc-900 p-1 text-sm shadow-xl shadow-black/50;
+    animation: dd-in 90ms ease-out;
+  }
+  .dd-item {
+    @apply flex cursor-pointer items-center gap-2 rounded-md py-1.5 pr-3 pl-1.5 text-zinc-300 select-none;
+  }
+  .dd-item.dd-active {
+    @apply bg-zinc-800 text-zinc-100;
+  }
+  .dd-item[aria-selected='true'] {
+    @apply font-semibold;
+  }
+  .dd-check {
+    @apply flex w-4 shrink-0 justify-center text-blue-400;
+  }
+
+  /* ---------- checkbox & radio ---------- */
+  .checkbox,
+  .radio {
+    @apply m-0 h-4 w-4 shrink-0 cursor-pointer appearance-none border border-zinc-700 bg-zinc-900 transition-colors hover:border-zinc-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500/60;
+  }
+  .checkbox {
+    @apply rounded;
+  }
+  .checkbox:checked {
+    @apply border-blue-600 bg-blue-600 hover:border-blue-500 hover:bg-blue-500;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E");
+    background-size: 12px;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  .radio {
+    @apply rounded-full;
+  }
+  .radio:checked {
+    @apply border-blue-500 bg-blue-500;
+    box-shadow: inset 0 0 0 3px var(--color-zinc-900);
+  }
+
+  /* ---------- {{variable}} highlighting (see ui.js) ---------- */
+  .var-backdrop {
+    @apply pointer-events-none absolute inset-0 overflow-hidden whitespace-pre border-transparent text-zinc-100;
+  }
+  .var-input {
+    @apply relative bg-transparent text-transparent caret-zinc-100;
+  }
+  .var-input::selection {
+    @apply bg-blue-500/35 text-transparent;
+  }
+  .var-known {
+    @apply rounded-sm bg-blue-500/20 text-sky-300;
+  }
+  .var-unknown {
+    @apply rounded-sm bg-rose-500/20 text-rose-300;
+  }
+}
+
+@keyframes dd-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 ::-webkit-scrollbar {

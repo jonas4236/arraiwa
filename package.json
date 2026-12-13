@@ -7,6 +7,7 @@
   "scripts": {
     "build:css": "tailwindcss -i ./src/input.css -o ./src/output.css --minify",
     "watch:css": "tailwindcss -i ./src/input.css -o ./src/output.css --watch",
+    "logo": "python scripts/make-logo.py ArRaiWa.png assets",
     "start": "npm run build:css && electron ."
   },
   "dependencies": {

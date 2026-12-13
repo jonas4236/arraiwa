@@ -3,8 +3,9 @@
 // so requests go straight from this machine to the target (localhost, LAN, etc.)
 // with no browser CORS restrictions and no third-party proxy server.
 
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs');
 const { fetch, Agent, FormData } = require('undici');
 
 // Used only when "Disable SSL verification" is on (self-signed local certs).
@@ -24,6 +25,7 @@ function createWindow() {
     backgroundColor: '#09090b',
     autoHideMenuBar: true,
     title: 'ArRaiWa – API Tester',
+    icon: path.join(__dirname, 'assets', process.platform === 'win32' ? 'icon.ico' : 'icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -137,6 +139,129 @@ ipcMain.handle('http:cancel', (_event, id) => {
     entry.controller.abort();
   }
 });
+
+/* ---------------- persistent storage ----------------
+   Everything the UI keeps (draft, saved requests, history, variables, settings) lives in
+   one JSON file in the user-data folder, e.g. %APPDATA%\arraiwa\arraiwa-data.json.
+   Writes are atomic (temp file + rename) so a crash never leaves a half-written file, and
+   the previous session's file is kept as .bak. */
+const FILE_FORMAT = 'arraiwa-data';
+const FILE_VERSION = 1;
+const dataFile = () => path.join(app.getPath('userData'), 'arraiwa-data.json');
+
+function readDataFile(file) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    // accept our wrapped format, or a bare { saved, env, ... } object
+    const data = parsed && parsed.format === FILE_FORMAT ? parsed.data : parsed;
+    return data && typeof data === 'object' && !Array.isArray(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeDataFile(file, data) {
+  const json = JSON.stringify({ format: FILE_FORMAT, version: FILE_VERSION, savedAt: new Date().toISOString(), data }, null, 2);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, json, 'utf8');
+  fs.renameSync(tmp, file);
+}
+
+let backedUpThisSession = false;
+function saveData(data) {
+  const file = dataFile();
+  if (!backedUpThisSession) {
+    backedUpThisSession = true;
+    if (fs.existsSync(file) && readDataFile(file)) fs.copyFileSync(file, `${file}.bak`);
+  }
+  writeDataFile(file, data);
+}
+
+// Sync on purpose: the UI needs its data before it can render anything.
+ipcMain.on('store:load', (event) => {
+  const file = dataFile();
+  event.returnValue = readDataFile(file) ?? readDataFile(`${file}.bak`);
+});
+
+// Sync so the final save on window close completes before the page unloads.
+ipcMain.on('store:save', (event, data) => {
+  try {
+    saveData(data);
+    event.returnValue = { ok: true };
+  } catch (err) {
+    event.returnValue = { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle('store:export', async (event, data) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const stamp = new Date().toISOString().slice(0, 10);
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Export ArRaiWa data',
+    defaultPath: path.join(app.getPath('documents'), `arraiwa-backup-${stamp}.json`),
+    filters: [{ name: 'ArRaiWa data (JSON)', extensions: ['json'] }],
+  });
+  if (canceled || !filePath) return { ok: false, canceled: true };
+  try {
+    writeDataFile(filePath, data);
+    return { ok: true, filePath };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle('store:import', async (event) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+    title: 'Import ArRaiWa data',
+    properties: ['openFile'],
+    filters: [{ name: 'ArRaiWa data (JSON)', extensions: ['json'] }],
+  });
+  if (canceled || !filePaths.length) return { ok: false, canceled: true };
+  const data = readDataFile(filePaths[0]);
+  if (!data || !['saved', 'env', 'history', 'draft', 'settings'].some((k) => k in data)) {
+    return { ok: false, error: 'That file is not an ArRaiWa data file.' };
+  }
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'warning',
+    buttons: ['Replace my data', 'Cancel'],
+    defaultId: 1,
+    cancelId: 1,
+    title: 'Import data',
+    message: 'Replace your current requests, history, variables and settings with this file?',
+    detail: 'Your current data is backed up first (arraiwa-data.before-import.json in the data folder).',
+  });
+  if (response !== 0) return { ok: false, canceled: true };
+  try {
+    const file = dataFile();
+    if (fs.existsSync(file)) fs.copyFileSync(file, path.join(path.dirname(file), 'arraiwa-data.before-import.json'));
+    writeDataFile(file, data);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
+ipcMain.handle('store:reveal', () => {
+  const file = dataFile();
+  if (fs.existsSync(file)) shell.showItemInFolder(file);
+  else shell.openPath(path.dirname(file));
+});
+
+// One running copy only: two copies would overwrite each other's data file
+// (and Chromium's own storage can't be opened by two copies at once).
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    const [win] = BrowserWindow.getAllWindows();
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.focus();
+    }
+  });
+}
 
 app.whenReady().then(() => {
   createWindow();

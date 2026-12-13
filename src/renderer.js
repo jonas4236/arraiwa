@@ -28,19 +28,25 @@ const BODY_TYPES = [
   ['form-data', 'form-data'],
 ];
 
-const store = {
-  get(key, fallback) {
-    try {
-      const v = JSON.parse(localStorage.getItem(key));
-      return v ?? fallback;
-    } catch {
-      return fallback;
+// Data lives in a JSON file managed by the main process (see main.js "persistent storage").
+// On the first run with no file yet, whatever older versions kept in localStorage is migrated.
+// Older versions kept data in localStorage: until that has been moved into the file once
+// (marked by MIGRATED_FLAG), the localStorage copy wins over whatever the file holds.
+const STORE_KEYS = ['draft', 'history', 'saved', 'env', 'settings'];
+const MIGRATED_FLAG = 'arraiwa.migratedToFile';
+const store = (() => {
+  const data = window.api.loadData() || {};
+  let migrated = false;
+  if (!localStorage.getItem(MIGRATED_FLAG)) {
+    for (const k of STORE_KEYS) {
+      try {
+        const v = JSON.parse(localStorage.getItem(k));
+        if (v != null) { data[k] = v; migrated = true; }
+      } catch { /* ignore broken entries */ }
     }
-  },
-  set(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
-  },
-};
+  }
+  return { migrated, get: (key, fallback) => data[key] ?? fallback };
+})();
 
 const emptyRow = () => ({ enabled: true, key: '', value: '' });
 const newRequest = () => ({
@@ -68,16 +74,53 @@ const state = {
   response: null,
 };
 
+const snapshot = () => ({
+  draft: state.req,
+  history: state.history,
+  saved: state.saved,
+  env: state.env,
+  settings: state.settings,
+});
+
 let persistTimer = null;
+function setSaveStatus(text, cls = 'text-zinc-500', dot = 'bg-emerald-500') {
+  const el = $('#save-status');
+  if (!el) return;
+  el.className = `ml-auto flex items-center gap-1.5 whitespace-nowrap pr-1 ${cls}`;
+  el.innerHTML = `<span class="h-1.5 w-1.5 rounded-full ${dot}"></span>${text}`;
+  el.title = text === 'Saved' ? 'Everything is saved to the data file' : '';
+}
+function saveNow() {
+  clearTimeout(persistTimer);
+  persistTimer = null;
+  const r = window.api.saveData(snapshot());
+  if (r && r.ok) {
+    setSaveStatus('Saved');
+    return true;
+  }
+  setSaveStatus('Not saved', 'text-rose-400', 'bg-rose-500');
+  toast(`Could not save: ${r && r.error}`);
+  return false;
+}
 function persist() {
   clearTimeout(persistTimer);
-  persistTimer = setTimeout(() => {
-    store.set('draft', state.req);
-    store.set('history', state.history);
-    store.set('saved', state.saved);
-    store.set('env', state.env);
-    store.set('settings', state.settings);
-  }, 250);
+  setSaveStatus('Saving…', 'text-zinc-500', 'bg-amber-400');
+  persistTimer = setTimeout(saveNow, 300);
+}
+// Don't lose the last keystrokes when the window is closed.
+window.addEventListener('beforeunload', () => { if (persistTimer) saveNow(); });
+
+async function exportData() {
+  if (persistTimer) saveNow();
+  const r = await window.api.exportData(snapshot());
+  if (r.ok) toast('Exported');
+  else if (!r.canceled) toast(`Export failed: ${r.error}`);
+}
+async function importData() {
+  if (persistTimer) saveNow();
+  const r = await window.api.importData();
+  if (r.ok) location.reload(); // the data file now holds the imported data
+  else if (!r.canceled) toast(r.error);
 }
 
 function toast(msg) {
@@ -104,7 +147,7 @@ function setupTabs(navSel, key, onSwitch) {
 function paintTabs(nav, active) {
   for (const b of nav.querySelectorAll('[data-tab]')) {
     const on = b.dataset.tab === active;
-    b.classList.toggle('border-orange-500', on);
+    b.classList.toggle('border-blue-500', on);
     b.classList.toggle('text-zinc-100', on);
     b.classList.toggle('border-transparent', !on);
     b.classList.toggle('text-zinc-500', !on);
@@ -122,11 +165,13 @@ function kvEditor(container, rows, onChange) {
     const el = document.createElement('div');
     el.className = 'grid grid-cols-[18px_1fr_1fr_22px] items-center gap-2';
     el.innerHTML = `
-      <input type="checkbox" class="cursor-pointer accent-orange-500" ${row.enabled ? 'checked' : ''} title="Enabled">
+      <input type="checkbox" class="checkbox" ${row.enabled ? 'checked' : ''} title="Enabled">
       <input class="field font-mono text-[13px]" placeholder="Key" spellcheck="false" value="${esc(row.key)}">
       <input class="field font-mono text-[13px]" placeholder="Value" spellcheck="false" value="${esc(row.value)}">
       <button class="cursor-pointer text-zinc-600 hover:text-rose-400" title="Remove">✕</button>`;
     const [cb, k, v, del] = el.children;
+    attachVarHighlight(k, { getVars: envMap, wrapperClass: 'min-w-0' });
+    attachVarHighlight(v, { getVars: envMap, wrapperClass: 'min-w-0' });
     const changed = () => {
       if (row === rows[rows.length - 1] && hasContent(row)) {
         const r = emptyRow();
@@ -323,7 +368,7 @@ function renderResponse() {
   if (state.pending) {
     meta.innerHTML = '';
     content.innerHTML = `<div class="flex h-full items-center justify-center gap-3 text-zinc-500">
-      <div class="h-4 w-4 animate-spin rounded-full border-2 border-zinc-700 border-t-orange-500"></div> Sending request…</div>`;
+      <div class="h-4 w-4 animate-spin rounded-full border-2 border-zinc-700 border-t-blue-500"></div> Sending request…</div>`;
     return;
   }
   if (!r) {
@@ -510,28 +555,23 @@ function updateTabBadges() {
   set('headers', 'Headers', count(state.req.headers));
   const bt = state.req.bodyType;
   $('#req-tabs [data-tab="body"]').innerHTML =
-    bt !== 'none' ? `Body <span class="ml-1 h-1.5 w-1.5 rounded-full bg-orange-500 inline-block align-middle"></span>` : 'Body';
+    bt !== 'none' ? `Body <span class="ml-1 h-1.5 w-1.5 rounded-full bg-blue-500 inline-block align-middle"></span>` : 'Body';
   $('#req-tabs [data-tab="auth"]').innerHTML =
-    state.req.auth.type !== 'none' ? `Auth <span class="ml-1 h-1.5 w-1.5 rounded-full bg-orange-500 inline-block align-middle"></span>` : 'Auth';
+    state.req.auth.type !== 'none' ? `Auth <span class="ml-1 h-1.5 w-1.5 rounded-full bg-blue-500 inline-block align-middle"></span>` : 'Auth';
 }
 
 function onReqChange() {
+  refreshVarHighlights();
   updateUrlPreview();
   updateTabBadges();
   persist();
-}
-
-function paintMethod() {
-  const sel = $('#method');
-  for (const c of Object.values(METHOD_COLOR)) sel.classList.remove(c);
-  sel.classList.add(METHOD_COLOR[state.req.method]);
 }
 
 function renderBody() {
   const t = state.req.bodyType;
   $('#body-types').innerHTML = BODY_TYPES.map(([v, label]) => `
     <label class="flex cursor-pointer items-center gap-1.5 ${t === v ? 'text-zinc-100' : 'text-zinc-400'}">
-      <input type="radio" name="bodyType" value="${v}" class="accent-orange-500" ${t === v ? 'checked' : ''}> ${label}
+      <input type="radio" name="bodyType" value="${v}" class="radio" ${t === v ? 'checked' : ''}> ${label}
     </label>`).join('');
   const isRaw = t === 'json' || t === 'text';
   const isForm = t === 'urlencoded' || t === 'form-data';
@@ -559,7 +599,6 @@ function loadRequest(req) {
   $('#method').value = state.req.method;
   $('#url').value = state.req.url;
   $('#body-raw').value = state.req.bodyRaw;
-  paintMethod();
   kvEditor($('#panel-params'), state.req.params, onReqChange);
   kvEditor($('#panel-headers'), state.req.headers, onReqChange);
   renderBody();
@@ -569,8 +608,12 @@ function loadRequest(req) {
 }
 
 /* ---------------- wire up ---------------- */
-$('#method').innerHTML = METHODS.map((m) => `<option value="${m}" class="bg-zinc-900 ${METHOD_COLOR[m]}">${m}</option>`).join('');
-$('#method').addEventListener('change', (e) => { state.req.method = e.target.value; paintMethod(); onReqChange(); });
+$('#method').innerHTML = METHODS.map((m) => `<option value="${m}">${m}</option>`).join('');
+enhanceSelect($('#method'), { buttonClass: 'field w-32 shrink-0 font-semibold', optionClass: (m) => `font-semibold ${METHOD_COLOR[m]}` });
+enhanceSelect($('#auth-type'), { buttonClass: 'field w-48' });
+attachVarHighlight($('#url'), { getVars: envMap, wrapperClass: 'min-w-0 flex-1' });
+attachVarHighlight($('#auth-token'), { getVars: envMap });
+$('#method').addEventListener('change', (e) => { state.req.method = e.target.value; onReqChange(); });
 $('#url').addEventListener('input', (e) => { state.req.url = e.target.value; onReqChange(); });
 $('#req-name').addEventListener('input', (e) => { state.req.name = e.target.value; persist(); });
 $('#body-raw').addEventListener('input', (e) => { state.req.bodyRaw = e.target.value; persist(); });
@@ -610,6 +653,9 @@ $('#set-redirects').addEventListener('change', (e) => { state.settings.followRed
 $('#set-insecure').addEventListener('change', (e) => { state.settings.insecure = e.target.checked; persist(); });
 
 $('#btn-send').addEventListener('click', send);
+$('#btn-export').addEventListener('click', exportData);
+$('#btn-import').addEventListener('click', importData);
+$('#btn-reveal').addEventListener('click', () => window.api.revealData());
 $('#btn-save').addEventListener('click', saveRequest);
 $('#btn-new').addEventListener('click', () => {
   loadRequest(newRequest());
@@ -633,3 +679,9 @@ setupTabs('#res-tabs', 'resTab', () => renderResponse());
 loadRequest(state.req);
 renderHistory();
 renderResponse();
+if (store.migrated) {
+  // move old localStorage data into the file right away, then never read it again
+  if (saveNow()) localStorage.setItem(MIGRATED_FLAG, '1');
+} else {
+  setSaveStatus('Saved');
+}
