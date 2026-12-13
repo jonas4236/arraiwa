@@ -2,7 +2,7 @@
   "name": "arraiwa",
   "displayName": "ArRaiWa – API Tester",
   "description": "A simple local API tester right inside VS Code: requests, history, saved requests and {{variables}}.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "Jonas4236",
   "author": "Jonas4236",
   "license": "SEE LICENSE IN README.md",

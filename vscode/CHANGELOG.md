@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1
+## 0.1.2
 
 - First Marketplace release: the ArRaiWa API tester as a VS Code panel, with requests, history, saved requests, `{{variables}}`, JSON colouring, and export/import.
 - ArRaiWa icon in the Activity Bar, with a sidebar of saved requests and history.
